@@ -671,6 +671,7 @@ You can also specify left-only conditions, where only the field name is provided
 
 **Save Column State**
 - This action allows you to save the current state of the grid's columns, including their visibility and order, to the browser's local storage.
+- Columns hidden through **Hide Fields** or **Hide ID Field** always follow those settings, even after a layout is saved. This lets a page show or hide a column based on other data (for example, only for certain processors) without a saved layout overriding it.
 - It is useful when you want to remember and restore a specific column configuration for the grid.
 
 **Reset Column State**

@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-10-01T12:45:25.153Z",
+  "startedAt": "2026-10-29T05:30:33.127Z",
   "base": "http://localhost:8765/tests",
   "pages": [
     {
@@ -926,7 +926,52 @@
         "ok": true,
         "failed": []
       }
+    },
+    {
+      "file": "16-hide-fields-state.html",
+      "status": "PASS",
+      "expectedGrids": [
+        "hideGrid"
+      ],
+      "missing": [],
+      "result": {
+        "url": "http://localhost:8765/tests/16-hide-fields-state.html",
+        "appConnect": "2.2.4",
+        "ready": true,
+        "grids": {
+          "hideGrid": {
+            "count": 25,
+            "state": {
+              "firstDataRendered": true
+            },
+            "dataLen": null,
+            "selectedRowsLen": 0,
+            "filterStateKeys": [],
+            "columnStateLen": 9,
+            "domRows": 25
+          }
+        }
+      },
+      "pageErrors": [],
+      "assertion": {
+        "checks": {
+          "caseA_email_hidden": {
+            "expect": 0,
+            "actual": 0
+          },
+          "caseB_email_hide_not_saved": {
+            "expect": false,
+            "actual": false
+          },
+          "other_column_hide_saved": {
+            "expect": false,
+            "actual": false
+          }
+        },
+        "ok": true,
+        "failed": []
+      }
     }
   ],
-  "finishedAt": "2026-10-01T12:45:49.727Z"
+  "finishedAt": "2026-10-29T05:30:58.380Z"
 }

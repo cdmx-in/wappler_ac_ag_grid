@@ -1,5 +1,24 @@
 # Change Log
 
+## Version 2.1.11 (hide_fields wins over saved column state)
+
+### Summary
+Saving the column layout no longer locks the visibility of columns controlled by `hide_fields` / `hide_id_field`.
+Before, a layout saved while a column was shown kept it visible after `hide_fields` started hiding it, and a layout
+saved while it was hidden kept it hidden after `hide_fields` stopped hiding it (e.g. a column shown only for some
+processors). Order, width and pinning are still saved, and so is the visibility of every other column.
+
+### Changes Made
+1. **`dmx-ag-grid.js`** - `saveColumnStateToStorage` drops the `hide` flag of columns hidden by config, and
+   `restoreColumnState` drops it from saved state too (cleans up layouts saved before this fix). The CSV and
+   PDF/XLS exports skip columns hidden by config even if the saved state says visible.
+2. **`tests/16-hide-fields-state.html`** - `__hideCheck` page assertions for both cases.
+
+Note: a layout saved before this fix while the column was hidden still holds `hide: true` for it; reset the
+column state once to clear it.
+
+---
+
 ## Version 2.1.9 (Filter on JS-rendered columns)
 
 ### Summary

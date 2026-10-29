@@ -55,6 +55,7 @@ tests/
 ├── 13-flags-styles.html         ← suppress_*, rstyles, cstyles, data_changes
 ├── 14-compact-view.html         ← compact_view + buttons 6–15
 ├── 15-csp.html                  ← nonce-only style-src, no 'unsafe-inline' (__cspCheck)
+├── 16-hide-fields-state.html    ← hide_fields wins over saved column visibility (__hideCheck)
 ├── serve.cjs                    ← cross-platform static server
 ├── run-all.cjs                  ← agent-browser CLI driver (cross-platform)
 ├── run-all-puppeteer.cjs        ← headless Chrome driver (recommended)

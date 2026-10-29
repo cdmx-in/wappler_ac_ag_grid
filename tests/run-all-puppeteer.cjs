@@ -24,7 +24,8 @@ const PAGES = [
   { file: '12-methods.html',          grids: ['m'] },
   { file: '13-flags-styles.html',     grids: ['flagsGrid','rsFn','rsOp','rsCompound','rsShort','rsFirst','rsLegacy','csCell','transformGrid','tipGrid','jsFilterGrid'], pageAssertion: '__rsCheck' },
   { file: '14-compact-view.html',     grids: ['compactGrid','extButtons','cellEvtGrid'] },
-  { file: '15-csp.html',              grids: ['cspGrid','statusGrid'], pageAssertion: '__cspCheck' }
+  { file: '15-csp.html',              grids: ['cspGrid','statusGrid'], pageAssertion: '__cspCheck' },
+  { file: '16-hide-fields-state.html', grids: ['hideGrid'], pageAssertion: '__hideCheck' }
 ];
 
 function findChrome() {

@@ -1953,8 +1953,12 @@ dmx.Component('ag-grid', {
             columnApi.applyColumnState({ state: columnState });
           }
         }
+        // hide_fields / hide_id_field always decide those columns' visibility, so their saved hide flag is dropped
+        const withoutConfigHide = (state) => state.map((s) =>
+          columnApi.getColumnDef(s.colId)?.hide ? (({ hide, ...rest }) => rest)(s) : s
+        );
         saveColumnStateToStorage = () => {
-          const columnState = columnApi.getColumnState();
+          const columnState = withoutConfigHide(columnApi.getColumnState());
           const pageId = getPageId();
           const storageKey = options.column_state_storage_key || pageId;
           localStorage.setItem(`dmxState-${storageKey}`, JSON.stringify(columnState));
@@ -1968,7 +1972,7 @@ dmx.Component('ag-grid', {
 
           if (savedColumnState) {
             try {
-              const parsedState = JSON.parse(savedColumnState);
+              const parsedState = withoutConfigHide(JSON.parse(savedColumnState));
               columnApi.applyColumnState({
                 state: parsedState,
                 applyOrder: true,
@@ -2342,8 +2346,8 @@ dmx.Component('ag-grid', {
               if (excludedColumnIds.includes(col.colId)) {
                 return false;
               }
-              // Skip hidden columns (respecting the hide property from saved state)
-              if (col.hide) {
+              // Skip hidden columns (saved state, or hide_fields which overrides it)
+              if (col.hide || findColumnDefByColId(col.colId)?.hide) {
                 return false;
               }
               return true;
@@ -2759,7 +2763,7 @@ dmx.Component('ag-grid', {
           fieldsToExport = parsedState
             .filter((col) => {
               if (excludedColumnIds.includes(col.colId)) return false;
-              if (col.hide) return false;
+              if (col.hide || findColumnDefByColId(col.colId, exportConfig, currentGridConfig)?.hide) return false;
               return true;
             })
             .map((col) => {

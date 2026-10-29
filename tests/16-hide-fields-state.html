@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>16 · hide_fields vs Saved State</title>
+  <link rel="stylesheet" href="./lib/test-suite.css">
+  <link rel="stylesheet" href="../node_modules/ag-grid-community/styles/ag-theme-alpine.css">
+  <link rel="stylesheet" href="../ag-theme-custom.css">
+  <link rel="stylesheet" href="../switch-toggle-slider.css">
+  <script src="./dmxAppConnect/dmxAppConnect.js" defer></script>
+  <script src="./lib/version-banner.js" defer></script>
+  <script src="./lib/test-helpers.js" defer></script>
+  <script src="./lib/page-template.js" defer></script>
+  <script src="../node_modules/ag-grid-community/dist/ag-grid-community.min.noStyle.js" defer></script>
+  <script src="../dmx-ag-grid.js" defer></script>
+  <script src="./data/sample-data.js" defer></script>
+</head>
+<body is="dmx-app" id="page16">
+<script>
+  // Runs before the deferred grid scripts: a layout saved while `email` was visible (Case A).
+  localStorage.setItem('dmxState-ag-grid-test-hide', JSON.stringify([
+    { colId: 'first_name', hide: false }, { colId: 'email', hide: false }
+  ]));
+  window.addEventListener('DOMContentLoaded', () => {
+    TestPage.header({
+      title: '16 · hide_fields vs Saved State',
+      summary: 'hide_fields always wins over the visibility stored by saveColumnState. The runner reads window.__hideCheck.'
+    });
+  });
+</script>
+
+<main class="test-main">
+  <dmx-test-data id="rows" source="employees"></dmx-test-data>
+
+  <section class="feature">
+    <h2>hide_fields overrides saved visibility</h2>
+    <p class="desc">
+      The page seeds a saved state with <code>email</code> visible, but the grid has <code>hide_fields="email"</code>:
+      the column must stay hidden (Case A). Then <code>saveColumnState</code> must not store a <code>hide</code> flag for
+      <code>email</code>, so a later <code>hide_fields</code> without it shows the column again (Case B).
+    </p>
+    <div class="grid-wrap">
+      <dmx-ag-grid
+        id="hideGrid"
+        dmx-bind:data="rows.value"
+        grid_theme="ag-theme-alpine"
+        hide_fields="email"
+        column_state_storage_key="ag-grid-test-hide"
+        dmx-bind:pagination="false">
+      </dmx-ag-grid>
+    </div>
+    <pre class="log" id="hide-check"></pre>
+  </section>
+</main>
+
+<script>
+  function runHideChecks(tries) {
+    tries = tries || 0;
+    const root = document.querySelector('#hideGrid-grid');
+    if (document.body.dataset.gridsReady !== 'true' || !root || !root.querySelector('.ag-header-cell')) {
+      if (tries > 50) return publish({ grid_rendered: { expect: true, actual: false } });
+      return setTimeout(() => runHideChecks(tries + 1), 200);
+    }
+    const checks = {
+      caseA_email_hidden: { expect: 0, actual: root.querySelectorAll('.ag-header-cell[col-id="email"]').length }
+    };
+    TestKit.callMethod('hideGrid', 'saveColumnState');
+    setTimeout(() => {
+      const saved = JSON.parse(localStorage.getItem('dmxState-ag-grid-test-hide') || '[]');
+      const entry = (id) => saved.find((c) => c.colId === id) || {};
+      checks.caseB_email_hide_not_saved = { expect: false, actual: 'hide' in entry('email') };
+      checks.other_column_hide_saved = { expect: false, actual: entry('first_name').hide };
+      publish(checks);
+    }, 200);
+  }
+
+  function publish(checks) {
+    const failed = Object.entries(checks).filter(([_, v]) => v.actual !== v.expect);
+    window.__hideCheck = { checks, ok: failed.length === 0, failed: failed.map(([k]) => k) };
+    document.getElementById('hide-check').textContent = Object.entries(checks)
+      .map(([k, v]) => (v.actual === v.expect ? '✓' : '✗') + ' ' + k + ' — expected ' + v.expect + ', got ' + v.actual)
+      .join('\n');
+  }
+  runHideChecks();
+</script>
+</body>
+</html>
