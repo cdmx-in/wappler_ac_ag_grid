@@ -178,7 +178,7 @@ This CSS rule removes the pseudo-element that creates the overlapping magnificat
    - "Single"
    - "Multiple" (Default)
 20. **Timezone**: Timezone for Date Fields. Select the appropriate timezone from the dropdown list. (Default: Local)
-21. **Date Format**: Date Format for displaying date values. (Default: "dd/MM/yyyy hh:mm A")
+21. **Date Format**: Date Format for displaying date values. Tokens: `yyyy` `yy` `MMMM` `MMM` `MM` `M` `dddd` `ddd` `dd` `d` `HH` `H` `hh` `h` `mm` `m` `ss` `s` `SSS` (milliseconds) `A` `a`. Example: `dd/MM/yyyy hh:mm:ss.SSS A`. (Default: "dd/MM/yyyy hh:mm A")
 22. **Filter Field ID**: Specifies the field ID of the search field when using grid quick filter. Applicable when using Quick Filter feature of AG Grid, called from Dynamic Events on change event on the field. (Default: search_field)
 23. **Loading Overlay**: This enables loading overlay. (Default: false)
 24. **Loading Overlay Duration**: This sets loading overlay duration in ms. (Default: 500)

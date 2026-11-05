@@ -28,6 +28,7 @@
 
 <main class="test-main">
   <dmx-test-data id="rows" source="employees"></dmx-test-data>
+  <dmx-test-data id="tsRows" source="timestamps"></dmx-test-data>
 
   <section class="feature">
     <h2>Amount + date formatting</h2>
@@ -86,6 +87,43 @@
       </dmx-ag-grid>
     </div>
   </section>
+  <section class="feature">
+    <h2>Milliseconds (SSS)</h2>
+    <p class="desc">
+      <code>date_format="dd/MM/yyyy hh:mm:ss.SSS A"</code> on <code>2026-11-02T05:59:30.398Z</code>, with
+      <code>timezone="UTC"</code> and without. The runner reads <code>window.__fmtCheck</code>.
+    </p>
+    <div class="grid-wrap">
+      <dmx-ag-grid id="msGridTz" dmx-bind:data="tsRows.value" grid_theme="ag-theme-alpine"
+        date_format="dd/MM/yyyy hh:mm:ss.SSS A" timezone="UTC" dmx-bind:pagination="false"></dmx-ag-grid>
+      <dmx-ag-grid id="msGrid" dmx-bind:data="tsRows.value" grid_theme="ag-theme-alpine"
+        date_format="dd/MM/yyyy hh:mm:ss.SSS A" dmx-bind:pagination="false"></dmx-ag-grid>
+    </div>
+    <pre class="log" id="fmt-check"></pre>
+  </section>
 </main>
+
+<script>
+  function runFmtChecks(tries) {
+    tries = tries || 0;
+    const cell = (id) => document.querySelector('#' + id + '-grid .ag-cell[col-id="ts"]');
+    if (!cell('msGridTz') || !cell('msGrid')) {
+      if (tries > 50) return publishFmt({ grid_rendered: { expect: true, actual: false } });
+      return setTimeout(() => runFmtChecks(tries + 1), 200);
+    }
+    publishFmt({
+      ms_with_timezone: { expect: '02/11/2026 05:59:30.398 AM', actual: cell('msGridTz').textContent.trim() },
+      ms_without_timezone: { expect: true, actual: /:30\.398 [AP]M$/.test(cell('msGrid').textContent.trim()) }
+    });
+  }
+  function publishFmt(checks) {
+    const failed = Object.entries(checks).filter(([_, v]) => v.actual !== v.expect);
+    window.__fmtCheck = { checks, ok: failed.length === 0, failed: failed.map(([k]) => k) };
+    document.getElementById('fmt-check').textContent = Object.entries(checks)
+      .map(([k, v]) => (v.actual === v.expect ? '✓' : '✗') + ' ' + k + ' — expected ' + v.expect + ', got ' + v.actual)
+      .join('\n');
+  }
+  window.addEventListener('load', () => runFmtChecks());
+</script>
 </body>
 </html>

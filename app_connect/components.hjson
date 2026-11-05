@@ -364,7 +364,7 @@
               "title": "Date Format",
               "type": "text",
               "defaultValue": "dd/MM/yyyy hh:mm A",
-              "help": "Date Format"
+              "help": "Date Format, e.g. dd/MM/yyyy hh:mm:ss.SSS A (mm = minutes, ss = seconds, SSS = milliseconds)"
             },
             {
               "name": "quickFilterField",

@@ -47,7 +47,7 @@ tests/
 ├── 05-action-buttons.html       ← edit/view/delete + button1..5 + conditions
 ├── 06-export.html               ← CSV / XLSX / PDF
 ├── 07-import.html               ← importFileData (CSV + XLSX)
-├── 08-formatting.html           ← amount, date, ctypes, cnames, cwidths
+├── 08-formatting.html           ← amount, date, SSS milliseconds, ctypes, cnames, cwidths (__fmtCheck)
 ├── 09-grouping.html             ← group_config + columns_to_sum/count
 ├── 10-state-persistence.html    ← saveColumnState + applyFilters
 ├── 11-layout.html               ← autoHeight, fixed_header, scroll

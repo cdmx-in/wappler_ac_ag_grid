@@ -70,5 +70,8 @@
     { id: 9006, reference: 'TXN9006', amount: 2200.00, monitoring_results: [{ rule: 'STRUCTURING', score: 70 }, { rule: 'PAYOUT', score: 60 }], screening_results: [{ list: 'ADVERSE MEDIA', match: 'NONE' }] }
   ];
 
-  window.SampleData = { employees, orders, departments, statusRows, transactions };
+  // One ISO timestamp with milliseconds, for the SSS date_format token (08-formatting.html).
+  const timestamps = [{ id: 1, ts: '2026-11-02T05:59:30.398Z' }];
+
+  window.SampleData = { employees, orders, departments, statusRows, transactions, timestamps };
 })();

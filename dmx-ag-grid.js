@@ -953,12 +953,13 @@ dmx.Component('ag-grid', {
       const h = localDate.getHours();
       const m = localDate.getMinutes();
       const s = localDate.getSeconds();
+      const ms = localDate.getMilliseconds();
     
       function pad(num, length) {
         return ('0000' + num).slice(-length);
       }
     
-      return format.replace(/([yMdHhmsaAv])(\1+)?/g, part => {
+      return format.replace(/([yMdHhmsSaAv])(\1+)?/g, part => {
         switch (part) {
           case 'yyyy':
             return pad(y, 4);
@@ -998,6 +999,8 @@ dmx.Component('ag-grid', {
             return pad(s, 2);
           case 's':
             return s;
+          case 'SSS':
+            return pad(ms, 3);
           case 'a':
             return h < 12 ? 'am' : 'pm';
           case 'A':
@@ -1044,7 +1047,7 @@ dmx.Component('ag-grid', {
           const [datePart, timePart] = convertedTimestamp.split(', ');
           const [day, month, year] = datePart.split('/');
           const [hours, minutes, seconds] = timePart.split(':');
-          const dateTimezone = new Date(`${year}-${month}-${day}T${hours}:${minutes}:${seconds}`).getTime();
+          const dateTimezone = new Date(`${year}-${month}-${day}T${hours}:${minutes}:${seconds}.${String(date.getMilliseconds()).padStart(3, '0')}`).getTime();
           return formatDate(dateTimezone)
         } else {
           return formatDate(date);

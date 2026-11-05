@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-10-29T05:30:33.127Z",
+  "startedAt": "2026-11-05T05:29:57.119Z",
   "base": "http://localhost:8765/tests",
   "pages": [
     {
@@ -387,7 +387,9 @@
       "expectedGrids": [
         "fmtGrid",
         "ctypeGrid",
-        "hdrGrid"
+        "hdrGrid",
+        "msGridTz",
+        "msGrid"
       ],
       "missing": [],
       "result": {
@@ -427,11 +429,46 @@
             "filterStateKeys": [],
             "columnStateLen": 0,
             "domRows": 25
+          },
+          "msGridTz": {
+            "count": 1,
+            "state": {
+              "firstDataRendered": true
+            },
+            "dataLen": null,
+            "selectedRowsLen": 0,
+            "filterStateKeys": [],
+            "columnStateLen": 0,
+            "domRows": 1
+          },
+          "msGrid": {
+            "count": 1,
+            "state": {
+              "firstDataRendered": true
+            },
+            "dataLen": null,
+            "selectedRowsLen": 0,
+            "filterStateKeys": [],
+            "columnStateLen": 0,
+            "domRows": 1
           }
         }
       },
       "pageErrors": [],
-      "assertion": null
+      "assertion": {
+        "checks": {
+          "ms_with_timezone": {
+            "expect": "02/11/2026 05:59:30.398 AM",
+            "actual": "02/11/2026 05:59:30.398 AM"
+          },
+          "ms_without_timezone": {
+            "expect": true,
+            "actual": true
+          }
+        },
+        "ok": true,
+        "failed": []
+      }
     },
     {
       "file": "09-grouping.html",
@@ -973,5 +1010,5 @@
       }
     }
   ],
-  "finishedAt": "2026-10-29T05:30:58.380Z"
+  "finishedAt": "2026-11-05T05:30:22.378Z"
 }

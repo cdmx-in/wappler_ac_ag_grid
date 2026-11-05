@@ -17,7 +17,7 @@ const PAGES = [
   { file: '05-action-buttons.html',   grids: ['actGrid'] },
   { file: '06-export.html',           grids: ['expGrid','noExp'] },
   { file: '07-import.html',           grids: ['importGrid'], expectEmpty: true },
-  { file: '08-formatting.html',       grids: ['fmtGrid','ctypeGrid','hdrGrid'] },
+  { file: '08-formatting.html',       grids: ['fmtGrid','ctypeGrid','hdrGrid','msGridTz','msGrid'], pageAssertion: '__fmtCheck' },
   { file: '09-grouping.html',         grids: ['grpGrid','aggGrid'] },
   { file: '10-state-persistence.html',grids: ['stateGrid'] },
   { file: '11-layout.html',           grids: ['autoH','fixedH','scrollH'] },

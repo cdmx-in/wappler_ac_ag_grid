@@ -1,5 +1,19 @@
 # Change Log
 
+## Version 2.1.12 (Milliseconds in date_format)
+
+### Summary
+`date_format` has a new `SSS` token for milliseconds, e.g. `dd/MM/yyyy hh:mm:ss.SSS A` shows
+`2026-11-02T05:59:30.398Z` as `02/11/2026 05:59:30.398 AM` (UTC). There was no milliseconds token before, so
+formats like `hh:mm:ss:mmss` repeated minutes and seconds (`09:19:15:1915`).
+
+### Changes Made
+1. **`dmx-ag-grid.js`** - `formatDate` handles `SSS`; `formatTime` keeps milliseconds when `timezone` is set.
+2. **`README.md`, `app_connect/components.hjson`** - list the supported date tokens.
+3. **`tests/08-formatting.html`** - `__fmtCheck` page assertions with and without `timezone`.
+
+---
+
 ## Version 2.1.11 (hide_fields wins over saved column state)
 
 ### Summary
