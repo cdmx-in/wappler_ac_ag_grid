@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-11-05T05:29:57.119Z",
+  "startedAt": "2026-11-18T10:29:47.513Z",
   "base": "http://localhost:8765/tests",
   "pages": [
     {
@@ -1003,6 +1003,14 @@
           "other_column_hide_saved": {
             "expect": false,
             "actual": false
+          },
+          "caseC_export_skips_email": {
+            "expect": false,
+            "actual": false
+          },
+          "caseC_export_keeps_first_name": {
+            "expect": true,
+            "actual": true
           }
         },
         "ok": true,
@@ -1010,5 +1018,5 @@
       }
     }
   ],
-  "finishedAt": "2026-11-05T05:30:22.378Z"
+  "finishedAt": "2026-11-18T10:30:12.965Z"
 }

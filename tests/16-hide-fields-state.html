@@ -70,6 +70,13 @@
       const entry = (id) => saved.find((c) => c.colId === id) || {};
       checks.caseB_email_hide_not_saved = { expect: false, actual: 'hide' in entry('email') };
       checks.other_column_hide_saved = { expect: false, actual: entry('first_name').hide };
+      // Case C: with a saved layout, CSV export must still leave out hide_fields columns
+      const g = TestKit.grid('hideGrid');
+      let keys = [];
+      const inst = Object.create(g.gridInstance, { exportDataAsCsv: { value: (p) => { keys = p.columnKeys; } } });
+      exportGridData(inst, g.gridConfig);
+      checks.caseC_export_skips_email = { expect: false, actual: keys.includes('email') };
+      checks.caseC_export_keeps_first_name = { expect: true, actual: keys.includes('first_name') };
       publish(checks);
     }, 200);
   }

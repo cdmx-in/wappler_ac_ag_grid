@@ -1,5 +1,19 @@
 # Change Log
 
+## Version 2.1.13 (Exports leave out hide_fields columns after a saved layout)
+
+### Summary
+Once a column layout was saved, CSV and XLS exports included columns hidden by `hide_fields` / `hide_id_field`
+(regression from 2.1.11). The saved state no longer carries their `hide` flag, and the export's column-def lookup
+matched only on `colId`, which plain columns don't set, so it never found them. This could export sensitive hidden
+columns such as API tokens.
+
+### Changes Made
+1. **`dmx-ag-grid.js`** - the CSV and XLS `findColumnDefByColId` helpers match on `colId ?? field`.
+2. **`tests/16-hide-fields-state.html`** - Case C: CSV export after `saveColumnState` skips the `hide_fields` column.
+
+---
+
 ## Version 2.1.12 (Milliseconds in date_format)
 
 ### Summary

@@ -2375,7 +2375,7 @@ dmx.Component('ag-grid', {
               if (column.children) {
                 const result = traverseColumns(column.children);
                 if (result) return result;
-              } else if (column.colId === colId) {
+              } else if ((column.colId ?? column.field) === colId) {
                 return column;
               }
             }
@@ -2383,7 +2383,7 @@ dmx.Component('ag-grid', {
           };
           return traverseColumns(currentGridConfig.columnDefs);
         } else {
-          return currentGridConfig.columnDefs.find((column) => column.colId === colId);
+          return currentGridConfig.columnDefs.find((column) => (column.colId ?? column.field) === colId);
         }
       }
       
@@ -2787,7 +2787,7 @@ dmx.Component('ag-grid', {
               if (column.children) {
                 const result = traverseColumns(column.children);
                 if (result) return result;
-              } else if (column.colId === colId) {
+              } else if ((column.colId ?? column.field) === colId) {
                 return column;
               }
             }
@@ -2795,7 +2795,7 @@ dmx.Component('ag-grid', {
           };
           return traverseColumns(gridCfg.columnDefs);
         } else {
-          return gridCfg.columnDefs.find((column) => column.colId === colId);
+          return gridCfg.columnDefs.find((column) => (column.colId ?? column.field) === colId);
         }
       }
 
