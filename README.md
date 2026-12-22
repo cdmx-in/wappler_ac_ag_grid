@@ -61,7 +61,7 @@ Search for **`@cdmx/wappler_ag_grid`** in Wappler's extension manager and instal
 
 ---
 
-## 🧭 What's in this README
+## 🧭 Contents
 
 | | Section | |
 |---|---|---|
@@ -70,7 +70,6 @@ Search for **`@cdmx/wappler_ag_grid`** in Wappler's extension manager and instal
 | ⚡ | [Action attributes](#-action-attributes) | Load, Export, Filters, Column state, ... |
 | 💡 | [Examples](#-examples) | copy-paste snippets |
 | 🔒 | [Content Security Policy](#-content-security-policy) | run under a strict CSP |
-| 🆕 | [What's new](#-whats-new) | recent releases |
 | 🔄 | [Upgrade notes](#-upgrade-notes) | v34 → v35 |
 | 🧪 | [Tests](#-tests) | the browser test suite |
 
@@ -808,20 +807,6 @@ Caveats, which are why the nonce is the recommended route:
 </details>
 
 ---
-
-## 🆕 What's new
-
-The full history is in [CHANGELOG.md](CHANGELOG.md).
-
-| Version | Highlights |
-|---|---|
-| 🟢 **2.1.13** | CSV and XLS exports leave out `hide_fields` columns after a saved layout *(could previously export hidden sensitive columns)* |
-| 🟢 **2.1.12** | New `SSS` token in `date_format` for milliseconds, e.g. `dd/MM/yyyy hh:mm:ss.SSS A` |
-| 🟢 **2.1.11** | `hide_fields` wins over saved column state |
-| 🔵 **2.1.9** | Filters match the text rendered by JS-rendered columns |
-| 🔒 **2.1.8** | `style-src` without `'unsafe-inline'`, via a page nonce |
-| 🔒 **2.1.7** | No inline event handlers (CSP compliance) |
-| 🔥 **2.1.1** | AG Grid v35.1.0 · HTML tooltips · Suppress Model Update · single Export format dropdown (CSV, PDF, XLS) |
 
 ## 🔄 Upgrade notes
 
