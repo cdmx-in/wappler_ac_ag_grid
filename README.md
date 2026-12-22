@@ -1,308 +1,282 @@
-﻿#### Developed and Maintained by: Roney Dsilva
+<div align="center">
 
-**Major Update:** This release upgrades AG Grid to v35.1.0, bringing continued performance improvements and new features.
+# 🧩 AG Grid for Wappler
 
-## 🔒 What's New in v2.1.8
+**A powerful, no-code data grid for [Wappler](https://wappler.io) App Connect, built on AG Grid v35.**
+Sort, filter, edit, group, export and import, all configured from the Wappler UI.
 
-**`style-src` without `'unsafe-inline'`, via a page nonce.** AG Grid v35 injects its theme CSS as
-`<style>` elements at runtime, so any policy without `'unsafe-inline'` broke the grid. This release:
+[![npm](https://img.shields.io/npm/v/@cdmx/wappler_ag_grid?logo=npm&logoColor=white&label=npm&color=cb3837)](https://www.npmjs.com/package/@cdmx/wappler_ag_grid)
+[![AG Grid](https://img.shields.io/badge/AG%20Grid-v35.1-2563eb?logo=javascript&logoColor=white)](https://www.ag-grid.com)
+[![Wappler](https://img.shields.io/badge/Wappler-extension-ff6b35)](https://wappler.io)
+[![CSP ready](https://img.shields.io/badge/CSP-ready-16a34a?logo=letsencrypt&logoColor=white)](#-content-security-policy)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](#-license--support)
 
-- ships `ag-grid-community.min.noStyle.js` under the existing `js/ag-grid-community.min.js` name.
-  The with-styles build injected 14 `<style>` blocks at script load that cannot take a nonce, and
-  AG Grid deleted them again the moment a grid initialised (they only serve legacy-theme mode, which
-  this module never uses). Nothing visible changes and existing `<script>` links keep working —
-  update the module in each project and the file is overwritten.
-- reads a page nonce and passes it to AG Grid (`styleNonce`) and to the module's own three
-  `<style>` blocks. The nonce is page-global, as AG Grid requires; it is taken from
-  `<meta name="csp-nonce" content="…">` or from any `<script nonce="…">` already on the page. Pages
-  without a nonce behave exactly as before.
+[🌐 Website](https://cdmx.in) · [📦 npm](https://www.npmjs.com/package/@cdmx/wappler_ag_grid) · [📝 Changelog](CHANGELOG.md) · [🐞 Report an issue](https://github.com/cdmx-in/wappler_ac_ag_grid/issues)
 
-To use it, generate a fresh random nonce **per response** (a fixed value is equivalent to
-`'unsafe-inline'`) and put it in both places:
+</div>
+
+---
+
+## ✨ Features
+
+| | |
+|---|---|
+| 🔎 **Sort, filter, paginate** | Floating filters, quick filter, preset filters and sort orders |
+| ✏️ **Inline editing** | Cells, rows, dropdown selectors, batch and bulk editing |
+| 📤 **Export / 📥 Import** | CSV, PDF and Excel export, CSV and XLSX import |
+| 🎨 **Themes & styling** | Alpine, Balham, Material, Quartz or your own, plus dark mode and RTL |
+| 💬 **Rich tooltips** | Plain text or full HTML from your own JavaScript functions |
+| 🎛️ **Action buttons** | Edit, View, Delete and up to 20 custom buttons per row, with conditions |
+| 🧱 **Groups & totals** | Column groups, count and sum footer, tree data |
+| 💾 **Saved layouts** | Remember column order and visibility in the browser |
+| 🔒 **CSP friendly** | Works without `'unsafe-inline'` for scripts and styles |
+| 🌍 **Locales** | English, Russian, Hebrew and Portuguese |
+
+---
+
+## 📦 Install
+
+Search for **`@cdmx/wappler_ag_grid`** in Wappler's extension manager and install it. The package is on [npm](https://www.npmjs.com/package/@cdmx/wappler_ag_grid) and tagged `wappler-extension`, which is how Wappler finds it.
+
+> [!NOTE]
+> Upgrading is simple: update the module in your Wappler project and the files are overwritten. v35 is **non-breaking** for existing grids (see [Upgrade notes](#-upgrade-notes)).
+
+## 🚀 Quick start
+
+1. Add a **Server Connect** data source (for example `sc_employees`).
+2. Insert the **AG Grid** component and set its **ID** and **Data Source**.
+3. Pick a theme and switch on the options you need.
 
 ```html
-<meta name="csp-nonce" content="<nonce>">        <!-- layout <head> -->
+<dmx-ag-grid
+  id="grid1"
+  dmx-bind:data="sc_employees.data.employees"
+  grid_theme="ag-theme-alpine"
+  pagination="true"
+  sortable="true"
+  filter="true"
+  floating_filter="true">
+</dmx-ag-grid>
 ```
-```
-Content-Security-Policy: style-src 'self' 'nonce-<nonce>'; img-src 'self' data:; font-src 'self' data:
-```
-
-`img-src data:` covers AG Grid's SVG icons, `font-src data:` the icon fonts embedded in the theme
-CSS; `script-src` needs nothing from the module (`'unsafe-eval'` only with `enable_cell_expressions`).
-
-Server side:
-
-- **Express / Wappler NodeJS** — middleware registered before the page routes (in Wappler, a custom
-  routes file under `extensions/server_connect/routes/` receives the Express `app`):
-  ```js
-  const crypto = require('crypto');
-  app.use((req, res, next) => {
-    res.locals.cspNonce = crypto.randomBytes(16).toString('base64');
-    res.setHeader('Content-Security-Policy',
-      `style-src 'self' 'nonce-${res.locals.cspNonce}'; img-src 'self' data:; font-src 'self' data:`);
-    next();
-  });
-  ```
-  and `<meta name="csp-nonce" content="<%= cspNonce %>">` in the EJS layout.
-- **nginx** — `set $csp_nonce $request_id;`, `add_header Content-Security-Policy "style-src 'self'
-  'nonce-$csp_nonce'; img-src 'self' data:; font-src 'self' data:" always;`, and inject it into the
-  HTML with `sub_filter '__CSP_NONCE__' $csp_nonce; sub_filter_once off;` against
-  `<meta name="csp-nonce" content="__CSP_NONCE__">` in the layout (`sub_filter` needs uncompressed
-  upstream HTML: `proxy_set_header Accept-Encoding "";`).
-- **PHP** — `$nonce = base64_encode(random_bytes(16));` then `header("Content-Security-Policy: …
-  'nonce-$nonce' …");` and `<meta name="csp-nonce" content="<?= $nonce ?>">`.
-
-Regression coverage: `tests/15-csp.html` is served under `style-src 'self' 'nonce-csp15'` with no
-`'unsafe-inline'` and asserts zero violations, every `<style>` nonced, and the layout,
-`vert_center_cell_data` and `fixed_horizontal_scroll` styles applied.
-
-## 🔒 What's New in v2.1.7
-
-**Content Security Policy compliance.** The status toggle column (rendered when a grid has a
-`status` field and `row_status_event` is enabled) previously emitted an inline
-`onclick="handleStatusToggle(...)"` attribute per row. Inline event handlers are blocked by any
-CSP without `'unsafe-inline'` in `script-src`, and they cannot be allowed by hash because the
-attribute interpolates per-row data — so under a locked-down policy the toggle rendered normally
-but silently stopped firing `row_status_enabled` / `row_status_disabled`.
-
-The renderer now emits `data-status-col` / `data-status-value` / `data-status-id` attributes, and
-a single delegated `click` listener on the grid container dispatches the events. Behaviour is
-unchanged; no configuration or view changes are required.
-
-- **No inline event handlers** on any documented rendering path, so `script-src` needs neither
-  `'unsafe-inline'` nor per-row hashes. The one exception is the legacy `clickCellRenderer`, which
-  is only reachable by passing raw AG Grid column definitions through `column_defs` with
-  `cellRenderer: 'clickCellRenderer'`; it still emits `onclick=`/`style=` and cannot be used under
-  a strict policy.
-- Toggle values are now attribute-escaped rather than interpolated into a JavaScript string
-  literal, closing a quote-breakout in the previous renderer.
-
-Regression coverage lives in `tests/04-selection.html` (`window.__statusCheck`), which asserts the
-grid emits zero `[onclick]` attributes and that the toggle still dispatches its events.
-
-### Alternative without a nonce: hash allow-list
-
-If a per-request nonce is not possible on your stack, every `<style>` block AG Grid and this module
-inject can be allowed by `'sha256-…'` hash instead. `node tests/csp-hashes.cjs` harvests them from
-the test scenarios and prints the `style-src` directive (helmet array form too); `--verify` reloads
-every scenario under that header and exits 1 on any violation. Caveats, which are why the nonce is
-the recommended route: the hashes are bound to the exact bytes of `ag-grid-community.min.js` and
-`dmx-ag-grid.js` (regenerate after **any** upgrade of either), AG Grid injects component CSS lazily
-so a feature the scenarios don't exercise can need one more hash (that component renders unstyled and
-the console names the hash), and hashes cover `<style>` elements only — inline `style="…"` attributes
-in your own pages still need `style-src-attr` handling.
-
-## 🚀 What's New in v2.1.1
-
-1. **🔥 AG Grid v35.1.0** - Latest version with all community features
-2. **⚡ Smooth Upgrade** - Non-breaking upgrade from v34, all existing configurations continue to work
-3. **🎨 HTML Tooltips** - Rich HTML tooltip support with JavaScript functions
-4. **🔧 Enhanced Tooltip System** - Custom tooltip components with automatic HTML detection
-5. **🚫 Suppress Model Update** - Option to prevent automatic reprocessing after update transactions
-6. **📤 Simplified Export Action** - Export format now uses a single dropdown selector (CSV, PDF, XLS) instead of separate checkboxes
-
-## 🔄 Migration from v34 to v35
-
-### Compatibility Notes:
-- **Good News:** This upgrade is **non-breaking** for existing implementations
-- Your existing grids should continue to work without changes
-- No deprecated API removals in v35
-
-### What Changed Internally:
-- New automatic overlays for filtering and exporting are now suppressed by default to preserve existing overlay behavior
-- Date/number filter range validation now enforces start < end
-
-### Recommended Steps:
-1. **Update Package:** Simply update to the latest version - no code changes required
-2. **Test Your Grids:** Verify existing grids work as expected
-3. **Test Exports:** Verify CSV/PDF exports work correctly
-
-# AG Grid Module Documentation
-
-The AG Grid module allows you to create a flexible and customizable data grid with various options and properties. Below, you'll find the list of properties and options available for configuring the AG Grid module:
-
-## AG Grid Properties
-
-1. **ID**: Unique ID for the grid. (Required)
-2. **Data Source**: Data source for the grid. Enter the data source to populate the grid. (Required)
-3. **No Auto Load**: Set to true to disable auto-load of the grid. (Default: false)
-4. **Theme**: Select a theme for the grid.
-   - "Alpine" (Default)
-   - "Balham"
-   - "Material"
-   - "Quartz"
-   - "Custom"
-5. **Dark Mode** (Default: false)
-6. **Locale**: Select the locale for the grid. Currently supported locales: English (EN), Russian (RU), Hebrew (HE) and Portuguese (PT). (Default: EN)
-
-**Note for Custom Theme:**
-When you select the "Custom" theme option, you have the flexibility to define your own unique styling for the ag-Grid components.
-This option allows you to customize the look and feel of the grid to match the design requirements of you pages and layouts.
-You can override the default styles provided by ag-Grid with your own CSS rules by targeting the specific CSS variables and classes used by the grid.
-The overrides for the "Custom" theme can be applied in the ag-theme-custom.css file located in the public/css folder. This file serves as a centralized place for customizing the grid's appearance.
-
-To use the "Custom" theme, copy "ag-theme-custom.css" to public/css/ag-theme-custom.css and include it in your layout file.
-
-**Important CSS Fix for Custom Theme:**
-When using the custom theme, you may notice that the magnification lens icon on filter search overlaps with the text while typing. To fix this issue, add the following CSS to your custom theme file:
-
-```css
-.ag-input-wrapper:before {
-    content: unset !important;
-}
-```
-
-This CSS rule removes the pseudo-element that creates the overlapping magnification lens icon, ensuring proper text visibility during filter input.
-
-
-## AG Grid Options
-1. **Minimum Width**: The minimum width of the column. (Default: 150)
-2. **Resizable**: Specifies if the column can be resized. (Default: true)
-3. **Sortable**: Specifies if the columns are sortable. (Default: true)
-4. **Case-Insensitive Sort**: Specifies if the columns are sorted in case-insensitive manner. (Default: false)
-5. **Filter**: Specifies if the column has a filter. (Default: true)
-6. **Floating Filter**: Specifies if the column has a floating filter. (Default: true)
-7. **Trim Export Data**: Specifies if data trimming is to be applied for exported data. (Default: false)
-8. **Exclude Hidden Fields**: Specifies if Hidden fields are to be excluded in CSV export. (Default: false)
-9. **CSV Export**: Specifies if Export to CSV is enabled. (Default: true).
-10. **PDF Export**: Specifies if Export to PDF is enabled. (Default: false).
-11. **Exclude Fields CSV**: Specifies fields to be excluded in CSV export. (Default: null)
-12. **Remove HTML from Export**: Removes HTML tags from exported data (CSV/PDF). Converts <br> tags to newlines. (Default: false)
-13. **Enable RTL**: Enabled Right to Left, used for Hebrew and Arabic. (Default: false)
-14. **Column Hover Highlight**: Specifies column hover highlighting. (Default: true)
-15. **Pagination**: Enables pagination. (Default: true)
-16. **Auto Pagination**: Enables automatic pagination. (Default: false)
-17. **Page Limit Selectors**: Allowed selectors for for page size. Set to false to hide the page size selector. (Default: [20,50,100] ).
-18. **Page Limit**: Number of rows to show per page. (Default: 20)
-19. **Row Selection**: Row Selection (single or multiple).
-   - "Single"
-   - "Multiple" (Default)
-20. **Timezone**: Timezone for Date Fields. Select the appropriate timezone from the dropdown list. (Default: Local)
-21. **Date Format**: Date Format for displaying date values. Tokens: `yyyy` `yy` `MMMM` `MMM` `MM` `M` `dddd` `ddd` `dd` `d` `HH` `H` `hh` `h` `mm` `m` `ss` `s` `SSS` (milliseconds) `A` `a`. Example: `dd/MM/yyyy hh:mm:ss.SSS A`. (Default: "dd/MM/yyyy hh:mm A")
-22. **Filter Field ID**: Specifies the field ID of the search field when using grid quick filter. Applicable when using Quick Filter feature of AG Grid, called from Dynamic Events on change event on the field. (Default: search_field)
-23. **Loading Overlay**: This enables loading overlay. (Default: false)
-24. **Loading Overlay Duration**: This sets loading overlay duration in ms. (Default: 500)
-24. **Sticky Header and Horizontal Scrollbar**:  Optionally specify the header offset and topbar class.
-   - Fixed Header: Enables sticky header. (Default: false)
-   - Header Offset: Specifies offset from the top of the viewport area (Optional). (Default: 100)
-   - Topbar Class: Specify class, e.g., "topbar", to measure the offset from (Optional). (Default: "topbar")
-   - Topbar Offset: Specify topbar offset (Default: 80)
-   - Fixed Horizontal Scroll: Enables Hovering horizontal scrollbar which stays at the bottom all the time. (Default: false)
-   - Fixed Horizontal Scroll Width: Fixed horizontal scroll width percentage. (Default: 80%)
-25. **Row Height**: Height of each row in pixels. (Default: Auto)
-26. **Header Height**: Height of the header row in pixels. (Default: Auto)
-27. **Wrap Header Text**: This will cause long headers to wrap. (Default: true)
-28. **Auto Header Height**: The header height is automatically set based on the content of the header. (Default: true)
-29. **Auto Height**: The height is automatically set based on the content of the cells. (Default: false)
-30. **Wrap Text**: This will cause long texts to wrap in the cells. (Default: false)
-31. **Center Align (V)**: Specifies if the cell data should be vertically centered. (Default: false)
-32. **Suppress Row Click Selection**: Disables row selection on row click. (Default: false)
-33. **Suppress Menu Hide**: Prevents hiding the column menu. (Default: false)
-34. **Suppress Model Update**: Prevents automatic reprocessing of grouping, filters, aggregation and sorting after update transactions. (Default: false)
-35. **Suppress Movable Columns**: Disables moving columns. (Default: false)
-35. **Enable Cell Expressions**: Enables expressions in cell values. (Default: false)
-36. **Animate Rows**: Enables row animation on data changes. (Default: false)
-37. **Suppress Aggregation Function in Header**: Hides the aggregation function in column headers. (Default: false)
-38. **Suppress Clipboard Paste**: Disables pasting data from the clipboard. (Default: false)
-39. **Suppress Scroll on New Data**: Prevents scrolling to newly added data. (Default: false)
-40. **Suppress Property Names Check**: Disables checking for duplicate property names. (Default: false)
-41. **Hide ID Field**: Hides the ID Field in the Grid. (Default: false)
-42. **Numeric Column Align**: Align numeric columns to the right. (Default: false)
-43. **Row Click Events**: Enables row click events. This can be used in Dynamic events => Grid Events => Row Clicked. (Default: false)
-44. **Row Double Click Events**: Enables row double click events. This can be used in Dynamic events => Grid Events => Row Double Clicked. (Default: false)
-45. **Enable Row Selection**: Enables row selection. This can be used in Dynamic events => Grid Events => Checkbox Checked || Checkbox Unchecked. (Default: false)
-46. **Enable Row Status Toggle**: Enables row status toggle events. This can be used in Dynamic events => Grid Events => Checkbox Checked || Checkbox Unchecked. (Default: false)
-
-## 🎨 Enhanced Features
-
-47. **🎨 HTML Tooltips**: Create rich, interactive tooltips with full HTML support using JavaScript functions. Features include:
-   - Custom HTML content with styling and images
-   - Dynamic content generation based on row data
-   - Automatic HTML detection and rendering
-   - Professional tooltip styling with shadows and borders
-   - Integration with existing tooltip configurations
-   - Performance optimized with on-demand generation
-
-# Data Type Overrides
-
-The Data Type Overrides feature allows you to configure type overrides for specific attributes in the data. This allows you to override the auto-detected data types.
-This grid allows you to define custom type overrides for specific fields in the data. The grid has the following columns:
-
-1. **Field**: The field name for which you want to override the data type. 
-2. **Type**: The new data type you want to assign to the field. Choose from "number," "text," or "date." 
 
 ---
 
-# Style Formatting
+## 🧭 Contents
 
-## Text and Cell Colors
+| | Section | |
+|---|---|---|
+| 🔧 | [Properties and options](#-properties-and-options) | every setting with its default |
+| 📚 | [Feature guides](#-feature-guides) | styling, tooltips, editing, actions, and more |
+| ⚡ | [Action attributes](#-action-attributes) | Load, Export, Filters, Column state, ... |
+| 💡 | [Examples](#-examples) | copy-paste snippets |
+| 🔒 | [Content Security Policy](#-content-security-policy) | run under a strict CSP |
+| 🔄 | [Upgrade notes](#-upgrade-notes) | v34 → v35 |
+| 🧪 | [Tests](#-tests) | the browser test suite |
 
-The Style Formatting feature allows you to configure custom colors and fonts for column data based on certain conditions.
-This grid allows you to define custom color and font settings based on specific conditions. The grid has the following columns:
+> **Legend:** 🟢 on by default · ⚪ off by default
 
-1. **Field**: The field name for which you want to apply the custom color and font settings. (eg. first_name or status)
-2. **Condition**: The condition to check for applying the custom color and font settings. (eg. status==false or name==K den).
-   You can also supply a function here to return true or false based on the input.
-   eg: input jsTest() in the condition field and define it as below:
-   ```javascript
-   <script>
-     function jsTest(data) {
-       return (data.status == 'success');
-     }
-   </script>
-3. **Color**: The custom color to apply when the condition is met. Enter the color in HEX format (e.g., "#FF0000") or use named colors (e.g., "red"). 
-4. **Area**: Choose where to apply the color: "text" (cell text) or "cell" (cell background).
-5. **Font**: Choose the font style: "normal," "italic," or "bold."
 ---
 
-## Configure Row Colors
+## 🔧 Properties and options
 
-1. **Condition**: The condition to check for applying the custom color to rows. (eg. status==false or name==K den).
- You can also supply a function here to return true or false based on the input. 
- eg: input jsTest() in the condition field and define it as below:
- ```javascript
-   <script>
-     function jsTest(data) {
-       return (data.status == 'success');
-     }
-   </script>
-   ```
-2. **Color**: The custom color to apply to row when the condition is met. Enter the color in HEX format (e.g., "#FF0000") or use named colors (e.g., "red"). 
+### 🔵 Grid properties
 
-# Tooltip Settings
+| Property | What it does | Default |
+|---|---|---|
+| **ID** | Unique ID for the grid. *Required* | — |
+| **Data Source** | Data that fills the grid. *Required* | — |
+| **No Auto Load** | Disable auto-load of the grid | ⚪ `false` |
+| **Theme** | `Alpine`, `Balham`, `Material`, `Quartz` or `Custom` | `Alpine` |
+| **Dark Mode** | Dark variant of the theme | ⚪ `false` |
+| **Locale** | English (EN), Russian (RU), Hebrew (HE), Portuguese (PT) | `EN` |
 
-The Tooltip Settings feature allows you to configure custom tooltips for specific fields in the data, including support for HTML content and JavaScript functions.
+<details>
+<summary><b>🎨 Using the Custom theme</b></summary>
 
-## Basic Tooltip Configuration
+<br>
 
-To set basic tooltips, enter the desired text for the tooltip in the field.
-This grid allows you to configure custom tooltips for specific fields. The grid has the following columns:
+Pick **Custom** to style AG Grid yourself. Copy `ag-theme-custom.css` to `public/css/ag-theme-custom.css`, include it in your layout, and override the CSS variables and classes AG Grid uses. That one file is the single place for all your overrides.
 
-1. **Field**: The field name for which you want to set a custom tooltip.
-2. **Tooltip**: Choose whether to enable ("yes") or disable ("no") the tooltip for the field.
+> [!TIP]
+> If the search (magnifier) icon in a filter overlaps the text while typing, add this to your custom theme file:
+>
+> ```css
+> .ag-input-wrapper:before {
+>     content: unset !important;
+> }
+> ```
 
-## Custom Tooltip Text
+</details>
 
-**Custom Tooltip Text** (Type: textbox)
-- Set a global custom tooltip text that will be applied to all fields that don't have specific tooltip configurations.
+### 🟣 Columns
 
-## Tooltip Show Delay
+| Option | What it does | Default |
+|---|---|---|
+| **Minimum Width** | Minimum column width | `150` |
+| **Resizable** | Columns can be resized | 🟢 `true` |
+| **Sortable** | Columns are sortable | 🟢 `true` |
+| **Case-Insensitive Sort** | Sort ignoring case | ⚪ `false` |
+| **Filter** | Columns have a filter | 🟢 `true` |
+| **Floating Filter** | Columns have a floating filter | 🟢 `true` |
+| **Column Hover Highlight** | Highlight the hovered column | 🟢 `true` |
+| **Suppress Movable Columns** | Disable moving columns | ⚪ `false` |
+| **Hide ID Field** | Hide the ID field in the grid | ⚪ `false` |
+| **Numeric Column Align** | Align numeric columns to the right | ⚪ `false` |
 
-**Tooltip Show Delay** (Type: number, Default: 2000)
-- Set the delay in milliseconds before tooltips appear when hovering over cells. This helps prevent tooltips from showing immediately and can improve user experience by avoiding accidental tooltip displays.
+### 🟡 Paging and rows
 
-## Advanced Tooltips with JavaScript Functions
+| Option | What it does | Default |
+|---|---|---|
+| **Pagination** | Enable pagination | 🟢 `true` |
+| **Auto Pagination** | Enable automatic pagination | ⚪ `false` |
+| **Page Limit Selectors** | Page sizes offered. Set to `false` to hide the selector | `[20,50,100]` |
+| **Page Limit** | Rows per page | `20` |
+| **Row Selection** | `Single` or `Multiple` | `Multiple` |
+| **Suppress Row Click Selection** | Don't select a row on click | ⚪ `false` |
+| **Row Height** | Row height in pixels | `Auto` |
+| **Auto Height** | Height follows the cell content | ⚪ `false` |
+| **Wrap Text** | Wrap long text in cells | ⚪ `false` |
+| **Center Align (V)** | Vertically centre cell data | ⚪ `false` |
+| **Animate Rows** | Animate row changes | ⚪ `false` |
 
-The **Using JS Function** feature allows you to create rich HTML tooltips using JavaScript functions. This provides full control over tooltip content and styling.
+### 🟠 Header
 
-### Configuration
+| Option | What it does | Default |
+|---|---|---|
+| **Header Height** | Header row height in pixels | `Auto` |
+| **Wrap Header Text** | Wrap long headers | 🟢 `true` |
+| **Auto Header Height** | Header height follows its content | 🟢 `true` |
 
-1. **Field**: The field name for which you want to apply the custom tooltip function.
-2. **Function**: The name of your JavaScript function that generates the tooltip content.
+**📌 Sticky header and horizontal scrollbar**
 
-### JavaScript Function Example
+| Option | What it does | Default |
+|---|---|---|
+| **Fixed Header** | Enable a sticky header | ⚪ `false` |
+| **Header Offset** | Offset from the top of the viewport (optional) | `100` |
+| **Topbar Class** | Class to measure the offset from, e.g. `topbar` (optional) | `topbar` |
+| **Topbar Offset** | Topbar offset | `80` |
+| **Fixed Horizontal Scroll** | A floating horizontal scrollbar that stays at the bottom | ⚪ `false` |
+| **Fixed Horizontal Scroll Width** | Width of that scrollbar | `80%` |
 
-```javascript
+### 🟢 Export
+
+| Option | What it does | Default |
+|---|---|---|
+| **CSV Export** | Enable export to CSV | 🟢 `true` |
+| **PDF Export** | Enable export to PDF | ⚪ `false` |
+| **Trim Export Data** | Trim exported data | ⚪ `false` |
+| **Exclude Hidden Fields** | Leave hidden fields out of the CSV export | ⚪ `false` |
+| **Exclude Fields CSV** | Fields to leave out of the CSV export | `null` |
+| **Remove HTML from Export** | Strip HTML tags from CSV/PDF, `<br>` becomes a newline | ⚪ `false` |
+
+### 🔴 Dates, language and loading
+
+| Option | What it does | Default |
+|---|---|---|
+| **Enable RTL** | Right-to-left layout, for Hebrew and Arabic | ⚪ `false` |
+| **Timezone** | Timezone for date fields, chosen from a dropdown | `Local` |
+| **Date Format** | How dates display. Tokens: `yyyy` `yy` `MMMM` `MMM` `MM` `M` `dddd` `ddd` `dd` `d` `HH` `H` `hh` `h` `mm` `m` `ss` `s` `SSS` (milliseconds) `A` `a`. Example: `dd/MM/yyyy hh:mm:ss.SSS A` | `dd/MM/yyyy hh:mm A` |
+| **Filter Field ID** | ID of the search field used by the quick filter (call it from a Dynamic Event on the field's `change`) | `search_field` |
+| **Loading Overlay** | Show a loading overlay | ⚪ `false` |
+| **Loading Overlay Duration** | Overlay duration in ms | `500` |
+
+### ⚫ Events
+
+Enable these, then use them in **Dynamic Events → Grid Events**.
+
+| Option | Event it enables | Default |
+|---|---|---|
+| **Row Click Events** | Row Clicked | ⚪ `false` |
+| **Row Double Click Events** | Row Double Clicked | ⚪ `false` |
+| **Enable Row Selection** | Checkbox Checked / Checkbox Unchecked | ⚪ `false` |
+| **Enable Row Status Toggle** | Row status toggle events (Checkbox Checked / Unchecked) | ⚪ `false` |
+
+### 🧰 Advanced
+
+| Option | What it does | Default |
+|---|---|---|
+| **Suppress Menu Hide** | Don't hide the column menu | ⚪ `false` |
+| **Suppress Model Update** | Skip automatic reprocessing of grouping, filters, aggregation and sorting after update transactions | ⚪ `false` |
+| **Enable Cell Expressions** | Allow expressions in cell values | ⚪ `false` |
+| **Suppress Aggregation Function in Header** | Hide the aggregation function in column headers | ⚪ `false` |
+| **Suppress Clipboard Paste** | Disable pasting from the clipboard | ⚪ `false` |
+| **Suppress Scroll on New Data** | Don't scroll to newly added data | ⚪ `false` |
+| **Suppress Property Names Check** | Skip the duplicate property names check | ⚪ `false` |
+
+---
+
+## 📚 Feature guides
+
+Click a guide to expand it.
+
+<details>
+<summary><b>🖍️ Data type overrides</b></summary>
+
+<br>
+
+Override the auto-detected data type of specific fields.
+
+| Column | Meaning |
+|---|---|
+| **Field** | The field to override |
+| **Type** | `number`, `text` or `date` |
+
+</details>
+
+<details>
+<summary><b>🌈 Style formatting: text, cell and row colors</b></summary>
+
+<br>
+
+**Text and cell colors.** Colour column data when a condition is met.
+
+| Column | Meaning |
+|---|---|
+| **Field** | The field to style, e.g. `first_name` or `status` |
+| **Condition** | When to apply it, e.g. `status==false` or `name==K den`. You can also give a function that returns true or false |
+| **Color** | HEX (`#FF0000`) or a named colour (`red`) |
+| **Area** | `text` (cell text) or `cell` (cell background) |
+| **Font** | `normal`, `italic` or `bold` |
+
+**Row colors.** The same idea for whole rows: a **Condition** (a plain condition, or a function) and a **Color** (HEX or named).
+
+For a function, type its call in the condition field (e.g. `jsTest()`) and define it on the page. The row data is the first argument:
+
+```html
+<script>
+  function jsTest(data) {
+    return (data.status == 'success');
+  }
+</script>
+```
+
+</details>
+
+<details>
+<summary><b>💬 Tooltips: text and rich HTML</b></summary>
+
+<br>
+
+**Basic tooltips**
+
+| Column | Meaning |
+|---|---|
+| **Field** | The field to give a custom tooltip |
+| **Tooltip** | `yes` or `no` |
+
+- **Custom Tooltip Text** (textbox): a global tooltip for every field without its own configuration.
+- **Tooltip Show Delay** (number, default `2000`): milliseconds before a tooltip appears. A longer delay avoids accidental tooltips.
+
+**Advanced tooltips with JavaScript functions** (full HTML)
+
+| Column | Meaning |
+|---|---|
+| **Field** | The field to apply the function to |
+| **Function** | Name of your function that returns the tooltip HTML |
+
+You get custom HTML with styling and images, content built from the row data, automatic HTML detection, and on-demand generation for speed.
+
+```html
 <script>
   // Basic HTML tooltip
   function generateTooltip(data) {
@@ -352,53 +326,52 @@ The **Using JS Function** feature allows you to create rich HTML tooltips using 
 </script>
 ```
 
-# Advanced Data Manipulation
+</details>
 
-The Advanced Data Manipulation feature allows you to add custom values to the field data based on specific conditions.
-This grid allows you to define custom data changes for specific fields. The grid has the following settings:
+<details>
+<summary><b>🧮 Data manipulation</b></summary>
 
-1. **Field**: The field name for which you want to apply the custom data changes. (field name)
-2. **Data**: The new data source or value to be used for the field. (Eg. SC data source array or JSON Data source)
-3. **Property**: The property within the data source to use as the new value for the field. (Input parameter array)
-4. **Output**: The output value for the field. (Output parameter, similar to where clause)
-5. **Area**: Choose where to apply the data changes: "cell" (cell text) or "tooltip" (tooltip text).
+<br>
 
+**Advanced Data Manipulation.** Swap in values from another data source.
 
----
+| Column | Meaning |
+|---|---|
+| **Field** | The field to change |
+| **Data** | The new data source or value (e.g. a Server Connect array or JSON data source) |
+| **Property** | The property within the data source to use (input parameter array) |
+| **Output** | The output value for the field (output parameter, like a where clause) |
+| **Area** | `cell` (cell text) or `tooltip` (tooltip text) |
 
-# Data Manipulation
+**Data Manipulation.** Replace specific values.
 
-The Data Manipulation feature allows you to add custom values to the field data based on specific conditions.
-This grid allows you to define custom data changes for specific fields. The grid has the following settings:
+| Column | Meaning |
+|---|---|
+| **Field** | The field to change |
+| **Value** | The value to replace |
+| **New Value** | What to show instead |
+| **Area** | `cell` or `tooltip` |
 
-1. **Field**: The field name for which you want to apply the custom data changes. 
-2. **Value**: The value to be replaced in the field data. 
-3. **New Value**: The new value to replace the original value in the field data. 
-4. **Area**: Choose where to apply the data changes: "cell" (cell text) or "tooltip" (tooltip text). 
+- **Amount Fields** (textbox, default `null`): fields that get comma separation and float parsing.
+- **Amount Field Precision** (number, default `2`): precision for currency fields.
 
-**Amount Fields** (Type: textbox, Default: null)
-- Define the fields where the comma-separation and float parsing need to be applied.
-**Amount Field Precision** (Type: number, Default: 2)
-- Define the precision to be used for currency fields.
+**Display Data Manipulation.** Add custom text or combine fields.
 
----
+*Using field data*
 
-# Display Data Manipulation
+| Column | Meaning |
+|---|---|
+| **Field** | The field to change |
+| **Data** | The value to show, e.g. `%first_name% %last_name%` |
 
-The Display Data Manipulation feature allows you to add custom text, Combine fields data.
-The grid has the following settings:
+*Using a JS function*
 
-**Using Field Data**
+| Column | Meaning |
+|---|---|
+| **Field** | The field to change |
+| **Function** | Name of a function that returns the cell HTML, e.g. `jsChanges` |
 
-1. **Field**: The field name for which you want to apply the custom data changes. 
-2. **Data**: The value to be replaced in the field data ex: %first_name% %last_name%. 
-
-**Using JS Function**
-
-1. **Field**: The field name for which you want to apply the custom data changes. 
-2. **Function**: Create a JavaScript function that defines the custom rendering logic. In your HTML or script section, define the JS function. 
-ex: jsChanges. 
- ```javascript
+```html
 <script>
   function jsChanges(data) {
     const html = `
@@ -407,324 +380,213 @@ ex: jsChanges.
     return html;
   }
 </script>
-  ```
-Column filters, the floating filter row and the quick filter match the text this function renders (HTML tags removed, `<br>` treated as a line break), so searching for a word that is visible in the cell finds the row. This applies to text columns; number and date columns keep filtering on their raw value. Columns whose raw value is a JSON array/object are matched against their JSON text.
+```
 
----
-# Custom Headers
+> [!TIP]
+> Column filters, the floating filter row and the quick filter match the text this function renders (HTML tags removed, `<br>` treated as a line break), so searching for a word that is visible in the cell finds the row. This applies to text columns. Number and date columns keep filtering on their raw value. Columns whose raw value is a JSON array/object are matched against their JSON text.
 
-**Configure Header Names**
-This grid allows you to define custom header names for specific columns. The grid has the following columns:
+</details>
 
-1. **Field**: The field name for which you want to set a custom header name. 
-2. **Name**: The custom header name to be displayed for the column.
+<details>
+<summary><b>🏷️ Custom headers and widths</b></summary>
 
----
+<br>
 
-# Custom Widths
+**Custom Headers**
 
-The Custom Widths feature allows you to configure custom column widths for columns.
+| Column | Meaning |
+|---|---|
+| **Field** | The column to rename |
+| **Name** | The header text to show |
 
-**Configure Custom Widths**
-This grid allows you to define custom column widths for specific columns. The grid has the following columns:
+**Custom Widths**
 
-1. **Field**: The field name for which you want to set a custom column width. 
-2. **Min Width**: The minimum width for the column. 
-3. **Max Width**: The maximum width for the column. 
+| Column | Meaning |
+|---|---|
+| **Field** | The column to size |
+| **Min Width** | Minimum width |
+| **Max Width** | Maximum width |
 
-# Inline Editing 
+</details>
 
-**Editable Fields**
-Makes specific cells editable. Values should be comma-separated fields.
+<details>
+<summary><b>✏️ Inline editing</b></summary>
 
-**Editable Cells**
-Makes All cells editable. (Default: false)
+<br>
 
-**Editable Rows**
-Makes Entire rows editable. (Default: false)
-
-**Configure Selector Editors**
-This enables Static and Dynamic Field selector options.
+| Setting | What it does |
+|---|---|
+| **Editable Fields** | Make specific cells editable. Comma-separated field names |
+| **Editable Cells** | Make all cells editable (default ⚪ `false`) |
+| **Editable Rows** | Make entire rows editable (default ⚪ `false`) |
+| **Configure Selector Editors** | Turn on static and dynamic dropdown editors |
 
 **Static Selectors**
-1. **Field**: The field name for which you want to apply selector/dropdown for. 
-2. **Options**: JSON input of options for the select dropdown. e.g. {"1": "Angie", "2": "Radar"}
+
+| Column | Meaning |
+|---|---|
+| **Field** | The field that gets a dropdown |
+| **Options** | JSON options, e.g. `{"1": "Angie", "2": "Radar"}` |
 
 **Dynamic Selectors**
-1. **Field**: The field name for which you want to apply selector/dropdown for. 
-2. **Options Field**: The field name which contains the options for the field data. e.g. {"1": "Angie", "2": "Radar"} supplied in a seperate field. This allows different options for every field.
 
-# Hide Fields and Filters
+| Column | Meaning |
+|---|---|
+| **Field** | The field that gets a dropdown |
+| **Options Field** | A field that holds the options, e.g. `{"1": "Angie", "2": "Radar"}`. Lets every row have different options |
 
-The Hide Fields and Filters feature allows you to hide components such as filters and fields.
+</details>
 
-**Hide Components**
-This will display the "Hide Fields," "Hide Filters," and "Hide Sort Filters" fields with options to specify which components to hide.
+<details>
+<summary><b>🙈 Hide fields and filters</b></summary>
 
-**Hide Fields**
-Enter the names of fields you want to hide separated by commas. The specified fields will be hidden from the view.
+<br>
 
-**Hide Filters**
-Enter the names of filters you want to hide separated by commas. The specified filters will be hidden from the view.
+Choose **Hide Components** to reveal these inputs. Each takes comma-separated names.
 
-**Hide Sort Filters**
-Enter the names of the sort filters you want to hide separated by commas. The specified sort filters will be hidden from the view.
+| Input | Hides |
+|---|---|
+| **Hide Fields** | The named fields |
+| **Hide Filters** | The named filters |
+| **Hide Sort Filters** | The named sort filters |
+
+</details>
+
+<details>
+<summary><b>📱 Compact view</b></summary>
+
+<br>
+
+| Option | What it does | Default |
+|---|---|---|
+| **Compact View** | Turn compact view on or off | ⚪ `false` |
+| **Grid Size** | Number of columns in each row | `3` |
+| **Grid Item Height** | Height of each item | `20` |
+
+</details>
+
+<details>
+<summary><b>🧱 Column groups and total row footer</b></summary>
+
+<br>
+
+**Column Groups** organise columns into a more structured presentation. Turn on **Group Configuration**, then add groups:
+
+| Setting | Meaning |
+|---|---|
+| **Group Name** | A name for the group |
+| **Start Field** | First field in the group |
+| **End Field** | Last field in the group |
+
+**Total Row Footer** shows totals and counts of chosen columns.
+
+| Setting | What it does | Default |
+|---|---|---|
+| **Columns To Count** | Comma-separated columns to count. Counts unique values by default | — |
+| **Count Non-Unique** | Count non-unique values too | — |
+| **Columns To Sum** | Comma-separated columns to add up | — |
+| **Fixed Footer** | Keep the totals row fixed | ⚪ `false` |
+
+</details>
+
+<details>
+<summary><b>🔎 Preset filters and sort orders</b></summary>
+
+<br>
+
+Preset filters and sorting for when the grid first renders.
+
+**Set Filters** (toggle, ⚪ `false`) with a **Custom Filters** grid:
+
+| Column | Meaning |
+|---|---|
+| **Field** | The column to filter |
+| **Filter Type** | `Starts With`, `Less Than`, `Date From`, `Greater Than`, `Equals` or `Contains` |
+| **Filter Value** | The value to filter by |
+
+**Set Sort Orders** (toggle, ⚪ `false`) with a **Custom Sort Orders** grid:
+
+| Column | Meaning |
+|---|---|
+| **Field** | The column to sort |
+| **Sort Order** | Ascending or Descending |
+
+</details>
+
+<details>
+<summary><b>🎛️ Actions column and action buttons</b></summary>
+
+<br>
+
+Turn on **Enable Actions** to configure the buttons in the Actions column.
+
+| Setting | What it does | Default |
+|---|---|---|
+| **Pin Actions Column** | Keep it fixed while scrolling horizontally | — |
+| **Actions Column Position** | Where the column sits | `Right` |
+| **Actions Column Min Width** | Minimum width (px) | `80` |
+| **Actions Column Max Width** | Maximum width (px) | `null` |
+
+**Built-in buttons:** ✏️ **Edit**, 👁️ **View**, 🗑️ **Delete**. **Custom buttons:** **Button 1** to **Button 20**. Every button has the same settings, where `[i]` stands for the button:
+
+| Setting | What it does |
+|---|---|
+| **[i] Action Button** | Show the button's options |
+| **[i] Action Button Title** | The button title |
+| **[i] Action Button Tooltip** | The tooltip text |
+| **[i] Action Button Class** | CSS class for the button |
+| **[i] Action Button Icon Class** | CSS class for the button's icon |
+| **[i] Action Button Condition** | When to show the button |
+
+Condition examples: `code==TEST`, `status==COMPLETED||status==FINISHED`, `status==COMPLETED&&user_status==true`.
+
+> [!TIP]
+> A button tooltip can call a function. Define it and put its name in the Tooltip, e.g. `getEditTooltip()`. The row data arrives as the first argument: `getEditTooltip(data)`.
+
+**Button Class Toggles** add a class to an action button based on row data, e.g. `code==TEST`, `status==COMPLETED||status==FINISHED`, `status==COMPLETED&&user_status==true`. You can also give just a field name (e.g. `status`) and it applies when the value is present or true.
+
+**Button Icon Class Toggles** work the same way but apply classes to the icons inside the action buttons, so icons can change with the row data.
+
+</details>
 
 ---
 
-# Compact View
-The compact view configuration consists of the following parameters:
+## ⚡ Action attributes
 
-- **Compact View** (Type: checkbox, Default: false)
-  - Enable or disable the compact view for the grid.
+Trigger these from Dynamic Events or App Connect actions.
 
-- **Grid Size** (Type: number, Default: 3)
-  - Specify the grid size for the compact view. This determines the number of columns in each row.
+| | Action | What it does |
+|---|---|---|
+| ▶️ | **Load** | Load the grid yourself. Use with **No Auto Load** to wait until specific data or elements are ready, or to refresh on purpose |
+| 🔄 | **Reload** *(Beta)* | Transactional update of client-side data after comparing old and new datasets. Use with **No Auto Load**: on edit or update, run a Server Connect load, then on success run Reload |
+| 📤 | **Export** | Export grid data from your own button instead of the built-in top-left one (see below) |
+| 💾 | **Save Column State** | Save column visibility and order to browser local storage |
+| ♻️ | **Reset Column State** | Return columns to the default state |
+| 📌 | **Pin Columns to Left** | Freeze one or more columns on the left while scrolling horizontally |
+| 🙈 | **Hide Columns** | Hide one or more columns |
+| 📥 | **Import File Data** | Import CSV or XLSX into the grid. Set the **File Field ID** |
+| ☑️ | **Get Selected Rows** | Put the selected rows in the `selectedRows` variable for other modules |
+| ⚡ | **Quick Filter** | Filter rows by comparing against all columns, using the **Filter Field ID**. Works alongside column filters |
+| 🔍 | **Get Applied Filters** | Store the current filters in the `filterState` property (field names as keys), to show, log or save them |
+| 📋 | **Get Filtered Data** | Return only the rows that match the active filters |
+| 🎯 | **Apply Filters** | Apply a filter model from code, no user input. Updates `filterState` |
+| 🧹 | **Clear Filters** | Remove all filters and clear `filterState` |
 
-- **Grid Item Height** (Type: number, Default: 20)
-  - Set the height of each item in the compact view.
----
-# Column Groups
+**📤 Export format.** Choose from the dropdown: `csv` (default), `pdf` or `xls` (Excel `.xlsx`).
+Exports respect the saved column state: columns come out in the order the user arranged, and hidden columns are left out. With no saved state it falls back to the default columns.
 
-This feature allows you to organize and group columns for a more structured presentation of data. Instead of using the built-in top left corner button, you can opt for a separate Export button that triggers the action to download data as a CSV file.
-
-## Group Configuration
-This option enables column grouping functionality.
-
-### Group Configurations
-
-This option allows you separate fields into different groups. 
-Each configuration includes:
-- **Group Name**: Assign a name to the group for easy identification.
-- **Start Field**: Specify the starting field of the group.
-- **End Field**: Define the ending field of the group.
-
-These configurations help you create organized and logical groupings of columns for your data presentation needs.
+**💾 Save Column State and Hide Fields.** Columns hidden through **Hide Fields** or **Hide ID Field** always follow those settings, even after a layout is saved. A page can therefore show or hide a column based on other data (for example, only for certain processors) without a saved layout overriding it.
 
 ---
 
-### Total Row Footer
+## 💡 Examples
 
-The "Total Row Footer" feature allows you to define and display a footer row in a grid or table that shows the totals and counts of specified columns. This can be helpful for summarizing data in your grid and providing users with a quick overview of important statistics.
+<details>
+<summary><b>🔍 Filter management</b></summary>
 
-Configuration includes:
-- **Columns To Count**: Specify the columns you want to count in the footer row. Separate column names with commas. Note: Counts only Unique values by default.
-- **Count Non-Unique**: Enable to count non-unique values.
-- **Columns To Sum**: Specify the columns you want to calculate the sum of in the footer row. Separate column names with commas.
-- **Fixed Footer**: Enables fixed footer totals row. (Default: false)
+<br>
 
----
-
-# Set Filters and Sort Orders
-
-The "Set Filters" feature allows you to enable the setting of filters for columns in a user interface. This feature allows to preset filters when the grid is rendered.
-
-Configuration includes:
-### Set Filters
-Toggle to enable or disable the feature. When enabled, users can set filters for columns. (Default: false)
-
-  **Custom Filters**: A grid that allows you to define custom filters.
-  - **Field**: The column name to filter.
-  - **Filter Type**: The type of filter to apply, options available are: "Starts With," "Less Than," "Date From," "Greater Than," "Equals," and "Contains."
-  - **Filter Value**: The Value/Filter to be applied.
-
-### Set Sort Orders
-Toggle to enable or disable the feature. When enabled, users can set sort orders for columns. (Default: false)
-
-  **Custom Sort Orders**: A grid that allows you to define custom sort orders.
-  - **Field**: The column name to sort.
-  - **Sort Order**: Select Ascending or Descending Order for the Field."
-
----
-
-# Configure Actions Column
-The Configure Actions Column feature allows you to configure actions for the buttons in the Actions Column.
-
-**Enable Actions**
-This will display the "Configure Actions" options for the buttons in the Actions Column.
-
-Note: Button Tooltip Supports Calling a function, just define a function and add the function name in the Tooltip e.g. getEditTooltip().
-In the function the variable for the row data will be available as the first attribute e.g. getEditTooltip(data), then data holds the values of the row.
-
-**Pin Actions Column**
-This will keep the Actions Column fixed when scrolling horizontally.
-
-**Actions Column Position**
-This will set the position of the Actions Column.(Default: Right)
-
-**Actions Column Min Width**
-This will set the minimum width (px) for the Actions Column.(Default: 80)
-
-**Actions Column Max Width**
-This will set the maximum width (px) for the Actions Column.(Default: null)
-
-
-**Edit Action Button**
-This will display the "Edit Action Button" options.
-
-**Edit Action Button Title**
-Specify the title for the Edit Action button.
-
-**Edit Action Button Tooltip**
-Specify the tooltip text for the Edit Action button.
-
-**Edit Action Button Class**
-Specify the CSS class for styling the Edit Action button.
-
-**Edit Action Button Icon Class**
-Specify the CSS class for styling the icon of the Edit Action button.
-
-**Edit Action Button Condition**
-Specify the condition to Show the Edit Action button, eg: code==TEST, or status==COMPLETED||status==FINISHED or status==COMPLETED&&user_status==true
-
-**View Action Button**
-This will display the "View Action Button" options.
-
-**View Action Button Title**
-Specify the title for the View Action button.
-
-**View Action Button Tooltip**
-Specify the tooltip text for the View Action button.
-
-**View Action Button Class**
-Specify the CSS class for styling the View Action button.
-
-**View Action Button Icon Class**
-Specify the CSS class for styling the icon of the View Action button.
-
-**View Action Button Condition**
-Specify the condition to Show the View Action button, eg: code==TEST, or status==COMPLETED||status==FINISHED or status==COMPLETED&&user_status==true
-
-**Delete Action Button**
-This will display the "Delete Action Button" options.
-
-**Delete Action Button Title**
-Specify the title for the Delete Action button.
-
-**Delete Action Button Tooltip**
-Specify the tooltip text for the Delete Action button.
-
-**Delete Action Button Class**
-Specify the CSS class for styling the Delete Action button.
-
-**Delete Action Button Icon Class**
-Specify the CSS class for styling the icon of the Delete Action button.
-
-**Delete Action Button Condition**
-Specify the condition to Show the Delete Action button, eg: code==TEST, or status==COMPLETED||status==FINISHED or status==COMPLETED&&user_status==true
-
-# Custom Action Buttons
-
-**Buttons 1-20**
-
-**Button[i] Action Button**
-This will display the "Button[i] Action Button" options.
-
-**Button[i] Action Button Title**
-Specify the title for the Button[i] Action button.
-
-**Button[i] Action Button Tooltip**
-Specify the tooltip text for the Button[i] Action button.
-
-**Button[i] Action Button Class**
-Specify the CSS class for styling the Button[i] Action button.
-
-**Button[i] Action Button Icon Class**
-Specify the CSS class for styling the icon of the Button[i] Action button.
-
-**Button[i] Action Button Condition**
-Specify the condition to Show the Button[i] Action button, eg: code==TEST, or status==COMPLETED||status==FINISHED or status==COMPLETED&&user_status==true
-
-# Button Class Toggles
-The Button Class Toggles feature provides a way to define and manage classes for action buttons within a grid, based on certain data conditions. This can be useful for dynamically updating button styles based on the state of the row data.
-Specify the condition to apply the defined class on the Action button, 
-eg: code==TEST, or status==COMPLETED||status==FINISHED or status==COMPLETED&&user_status==true
-You can also specify left-only conditions, where only the field name is provided. The field is then evaluated for its truthiness ie if value present/true(bool) eg: status
-
-# Button Icon Class Toggles
-The Icon Class Toggles feature works similarly to Button Class Toggles but is used to apply classes to icons in the action buttons based on conditions in the row data. This allows you to dynamically update the icons
-eg: code==TEST, or status==COMPLETED||status==FINISHED or status==COMPLETED&&user_status==true
-You can also specify left-only conditions, where only the field name is provided. The field is then evaluated for its truthiness ie if value present/true(bool) eg: status
-
-# Action Attributes
-
-**Load**
-- Mainly to be used in conjunction with "No Auto Load" enabled so that you can load only when certain conditions are met.
-- Use Case: Used when you're awaiting the population of specific elements or data before loading the grid. It's also useful for refreshing the grid intentionally.
-
-**Reload** (Beta)
-- To be used in conjunction with "No Auto Load" enabled
-- This performs a transactional update of the client-side data in the grid after comparing the existing and updated datasets
-- To use this: Enable "No Auto Load", On Edit or update actions, perform an SC load, On Success of SC load perform the AG Grid Module Reload Action.
-
-**Export**
-- To be used if you wish to use a separate Export button instead of using the inbuilt top left-cornered Export button.
-- Trigger this action to export grid data in your chosen format.
-- **Format**: Select the export format from the dropdown:
-  - `csv` - Export as CSV file (default)
-  - `pdf` - Export as PDF file
-  - `xls` - Export as Excel (.xlsx) file
-- **Column State Integration**: When exporting data, the grid automatically respects the saved column state from localStorage. This means:
-  - Columns are exported in the same order as they appear in the grid (based on user's saved column arrangement)
-  - Hidden columns are automatically excluded from export
-  - If no saved column state exists, the export falls back to the default column configuration
-
-**Save Column State**
-- This action allows you to save the current state of the grid's columns, including their visibility and order, to the browser's local storage.
-- Columns hidden through **Hide Fields** or **Hide ID Field** always follow those settings, even after a layout is saved. This lets a page show or hide a column based on other data (for example, only for certain processors) without a saved layout overriding it.
-- It is useful when you want to remember and restore a specific column configuration for the grid.
-
-**Reset Column State**
-- This action enables you to reset the grid's column state to default state.
-- It is useful when you want to revert the column configuration to a default configuration.
-
-**Pin Columns to Left**
-- This action allows you to pin one or more columns to the left side of the grid.
-- It is useful when you want to freeze specific columns in place for easy reference, even as you scroll horizontally.
-
-**Hide Columns**
-- The "Hide Columns" feature allows you to selectively hide one or more columns.
-
-**Import File Data**
-- The "Import File Data" action allows to import data from CSV and XLSX files into the AG Grid. This action simplifies the process of populating the grid with external data sources.
-- Key Features:
-  - File Type Support: Currently, this feature supports two common file types - CSV (Comma-Separated Values) and XLSX (Microsoft Excel).
-  - File Field ID: Users must specify the "File Field ID," 
-
-**Get Selected Rows**
-- The "Get Selected Rows" feature is designed to retrieve selected rows.
-- This variable named "selectedRows", holds the selected data for access from other modules.
-
-**Quick Filter**
-- The "Quick Filter" feature is designed to filter the results based on the value in the Filter Field defined in above settings.
-- Quick Filter is used to filter rows by comparing against the data in all columns. This can be used in addition to column-specific filtering.
-
-**Get Applied Filters**
-- This action retrieves the currently applied filters from the grid and stores them in the `filterState` property.
-- Use this to capture the current filter configuration for display, logging, or saving to a database.
-- Returns an object with field names as keys and filter configurations as values.
-
-**Get Filtered Data**
-- This action retrieves all currently visible rows after filters have been applied.
-- Unlike the grid's raw data, this returns only the rows that match the active filters.
-- Useful for exporting filtered results or performing calculations on filtered data.
-
-**Apply Filters**
-- This action applies filters programmatically to the grid without user interaction.
-- Pass a filter model object with the structure: `{ "fieldName": { type: "FilterType", filter: "value" } }`
-- Automatically updates the `filterState` property with the applied filters.
-- Example: `agGrid.applyFilters({ "status": { type: "Contains", filter: "Active" } })`
-
-**Clear Filters**
-- This action removes all currently applied filters from the grid.
-- Useful for resetting the grid view or preparing for new filter configurations.
-- Automatically clears the `filterState` property.
-
-## 💡 Implementation Examples
-
-### Filter Management Examples
-
-**Getting Applied Filters**
+**Get applied filters**
 ```javascript
 // Retrieve current filters and store in filterState
 agGrid.getAppliedFilters();
@@ -735,7 +597,7 @@ console.log(filters);
 // Output: { "name": { type: "Contains", filter: "John" }, "age": { type: "GreaterThan", filter: 30 } }
 ```
 
-**Getting Filtered Data**
+**Get filtered data**
 ```javascript
 // Get all rows that match the current filters
 const filteredData = agGrid.getFilteredData();
@@ -745,7 +607,7 @@ const totalRows = filteredData.length;
 const avgAge = filteredData.reduce((sum, row) => sum + row.age, 0) / filteredData.length;
 ```
 
-**Applying Filters Programmatically**
+**Apply filters programmatically**
 ```javascript
 // Apply single filter
 agGrid.applyFilters({
@@ -760,7 +622,7 @@ agGrid.applyFilters({
 });
 ```
 
-**Clearing Filters**
+**Clear filters**
 ```javascript
 // Remove all filters from the grid
 agGrid.clearFilters();
@@ -769,7 +631,7 @@ agGrid.clearFilters();
 console.log(agGrid.filterState); // Output: {}
 ```
 
-**Filter Model Structure**
+**Filter model structure**
 ```javascript
 // Common filter types and their structures:
 
@@ -788,7 +650,14 @@ console.log(agGrid.filterState); // Output: {}
 { "joinDate": { type: "LessThan", filter: "2024-12-31" } }
 ```
 
-### Cell Editor Validation Example
+</details>
+
+<details>
+<summary><b>✅ Validation, batch and bulk editing</b></summary>
+
+<br>
+
+**Cell editor validation**
 ```javascript
 // Enable validation in your grid properties
 enable_cell_editor_validation: true
@@ -797,7 +666,7 @@ enable_cell_editor_validation: true
 // For custom validation, you can override in column definitions
 ```
 
-### Batch Editing Example
+**Batch editing**
 ```javascript
 // Enable batch editing
 enable_batch_editing: true
@@ -808,7 +677,7 @@ enable_batch_editing: true
 // 3. Press Escape to cancel all pending changes
 ```
 
-### Bulk Editing Example
+**Bulk editing**
 ```javascript
 // Enable bulk editing with range selection
 enable_bulk_editing: true
@@ -819,7 +688,14 @@ enable_bulk_editing: true
 // 3. Press Tab to apply to all selected cells
 ```
 
-### New Filters Tool Panel Example
+</details>
+
+<details>
+<summary><b>🌳 New filters tool panel and tree data drag & drop</b></summary>
+
+<br>
+
+**New filters tool panel**
 ```javascript
 // Enable the new filters tool panel
 enable_new_filters_tool_panel: true
@@ -830,7 +706,7 @@ enable_new_filters_tool_panel: true
 // - Better for server-side filtering
 ```
 
-### Tree Data Drag & Drop Example
+**Tree data drag & drop**
 ```javascript
 // Enable tree data drag and drop
 tree_data_drag_drop: true
@@ -842,18 +718,138 @@ tree_data_drag_drop: true
 // ]
 ```
 
-## 🔧 Best Practices
+</details>
 
-1. **Performance:** Start with basic features and gradually enable enhancements
-2. **Testing:** Test new features in development before production deployment
-3. **Bundle Size:** Monitor bundle size improvements with the modular architecture
-4. **User Experience:** Combine multiple features for enhanced workflows:
-   - Use Batch Editing + Validation for better data entry
-   - Combine Filters Tool Panel with server-side data
-   - Use Tree Data + Drag & Drop for hierarchical management
+### 🏁 Best practices
 
-## License
+1. **Performance:** start with basic features and enable enhancements gradually.
+2. **Testing:** try new features in development before production.
+3. **Bundle size:** keep an eye on the savings from the modular architecture.
+4. **User experience:** combine features for better workflows:
+   - Batch Editing + Validation for data entry
+   - Filters Tool Panel with server-side data
+   - Tree Data + Drag & Drop for hierarchies
 
-The AG Grid module is licensed under the MIT License. Please refer to the license file for more details.
+---
 
-For any issues or further assistance, please contact our support team.
+## 🔒 Content Security Policy
+
+The module runs under a strict CSP: no inline event handlers, and `style-src` without `'unsafe-inline'` through a page nonce.
+
+### 🛡️ Styles with a nonce (recommended)
+
+AG Grid v35 injects its theme CSS as `<style>` elements at runtime, so any policy without `'unsafe-inline'` used to break the grid. Since v2.1.8:
+
+- The module ships `ag-grid-community.min.noStyle.js` under the existing `js/ag-grid-community.min.js` name. The with-styles build injected 14 `<style>` blocks at script load that cannot take a nonce, and AG Grid deleted them again the moment a grid initialised (they only serve legacy-theme mode, which this module never uses). Nothing visible changes and existing `<script>` links keep working: update the module in each project and the file is overwritten.
+- It reads a page nonce and passes it to AG Grid (`styleNonce`) and to the module's own three `<style>` blocks. The nonce is page-global, as AG Grid requires, and is taken from `<meta name="csp-nonce" content="…">` or from any `<script nonce="…">` already on the page. Pages without a nonce behave exactly as before.
+
+Generate a fresh random nonce **per response** (a fixed value is equivalent to `'unsafe-inline'`) and put it in both places:
+
+```html
+<meta name="csp-nonce" content="<nonce>">        <!-- layout <head> -->
+```
+```
+Content-Security-Policy: style-src 'self' 'nonce-<nonce>'; img-src 'self' data:; font-src 'self' data:
+```
+
+`img-src data:` covers AG Grid's SVG icons, `font-src data:` the icon fonts embedded in the theme CSS. `script-src` needs nothing from the module (`'unsafe-eval'` only with `enable_cell_expressions`).
+
+<details>
+<summary><b>🖥️ Server examples: Express / Wappler NodeJS, nginx, PHP</b></summary>
+
+<br>
+
+**Express / Wappler NodeJS**: middleware registered before the page routes (in Wappler, a custom routes file under `extensions/server_connect/routes/` receives the Express `app`):
+
+```js
+const crypto = require('crypto');
+app.use((req, res, next) => {
+  res.locals.cspNonce = crypto.randomBytes(16).toString('base64');
+  res.setHeader('Content-Security-Policy',
+    `style-src 'self' 'nonce-${res.locals.cspNonce}'; img-src 'self' data:; font-src 'self' data:`);
+  next();
+});
+```
+
+and `<meta name="csp-nonce" content="<%= cspNonce %>">` in the EJS layout.
+
+**nginx**: `set $csp_nonce $request_id;`, `add_header Content-Security-Policy "style-src 'self' 'nonce-$csp_nonce'; img-src 'self' data:; font-src 'self' data:" always;`, and inject it into the HTML with `sub_filter '__CSP_NONCE__' $csp_nonce; sub_filter_once off;` against `<meta name="csp-nonce" content="__CSP_NONCE__">` in the layout (`sub_filter` needs uncompressed upstream HTML: `proxy_set_header Accept-Encoding "";`).
+
+**PHP**: `$nonce = base64_encode(random_bytes(16));` then `header("Content-Security-Policy: … 'nonce-$nonce' …");` and `<meta name="csp-nonce" content="<?= $nonce ?>">`.
+
+</details>
+
+### 🚫 No inline event handlers
+
+The status toggle column (rendered when a grid has a `status` field and `row_status_event` is enabled) used to emit an inline `onclick="handleStatusToggle(...)"` per row. Inline handlers are blocked by any CSP without `'unsafe-inline'` in `script-src`, and cannot be allowed by hash because the attribute interpolates per-row data, so under a locked-down policy the toggle rendered but silently stopped firing `row_status_enabled` / `row_status_disabled`.
+
+Since v2.1.7 the renderer emits `data-status-col` / `data-status-value` / `data-status-id` attributes, and one delegated `click` listener on the grid container dispatches the events. Behaviour is unchanged and no configuration or view changes are required.
+
+- **No inline event handlers** on any documented rendering path, so `script-src` needs neither `'unsafe-inline'` nor per-row hashes.
+- Toggle values are attribute-escaped rather than interpolated into a JavaScript string literal, closing a quote-breakout in the previous renderer.
+
+> [!WARNING]
+> The one exception is the legacy `clickCellRenderer`, reachable only by passing raw AG Grid column definitions through `column_defs` with `cellRenderer: 'clickCellRenderer'`. It still emits `onclick=` / `style=` and cannot be used under a strict policy.
+
+<details>
+<summary><b>#️⃣ Alternative without a nonce: hash allow-list</b></summary>
+
+<br>
+
+If a per-request nonce is not possible on your stack, every `<style>` block AG Grid and this module inject can be allowed by `'sha256-…'` hash instead. `node tests/csp-hashes.cjs` harvests them from the test scenarios and prints the `style-src` directive (helmet array form too). `--verify` reloads every scenario under that header and exits 1 on any violation.
+
+Caveats, which are why the nonce is the recommended route:
+
+- The hashes are bound to the exact bytes of `ag-grid-community.min.js` and `dmx-ag-grid.js`, so regenerate them after **any** upgrade of either.
+- AG Grid injects component CSS lazily, so a feature the scenarios don't exercise can need one more hash (that component renders unstyled and the console names the hash).
+- Hashes cover `<style>` elements only. Inline `style="…"` attributes in your own pages still need `style-src-attr` handling.
+
+</details>
+
+---
+
+## 🔄 Upgrade notes
+
+### From v34 to v35
+
+> [!NOTE]
+> The upgrade is **non-breaking**. Your existing grids should keep working without changes, and v35 removes no deprecated APIs.
+
+**What changed internally**
+
+- New automatic overlays for filtering and exporting are suppressed by default, to preserve existing overlay behaviour.
+- Date and number filter range validation now enforces start < end.
+
+**Recommended steps**
+
+1. **Update the package.** No code changes required.
+2. **Test your grids** to confirm they work as before.
+3. **Test exports.** Check that CSV and PDF exports work.
+
+---
+
+## 🧪 Tests
+
+A browser test suite lives in [`tests/`](tests). It covers rendering, editing, selection, exports, CSP and more, driven by headless Chrome.
+
+```bash
+node tests/serve.cjs                  # serve the project at http://localhost:8765/tests/index.html
+node tests/run-all-puppeteer.cjs      # run every scenario (headless Chrome)
+node tests/csp-hashes.cjs --verify    # check the strict CSP
+```
+
+See [tests/README.md](tests/README.md) and [tests/FINDINGS.md](tests/FINDINGS.md) for details and the last run's results.
+
+---
+
+## 📄 License & support
+
+Released under the [MIT License](https://opensource.org/licenses/MIT).
+
+Questions or problems? [Open an issue](https://github.com/cdmx-in/wappler_ac_ag_grid/issues) or visit **[cdmx.in](https://cdmx.in)**.
+
+<div align="center">
+
+Developed and maintained by **Roney Dsilva** · [cdmx.in](https://cdmx.in)
+
+</div>
